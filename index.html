@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Калькулятор лота</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Лот"><meta name="theme-color" content="#181513">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700&family=Sofia+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#181513;--panel:#26211e;--line:#4a423d;--ink:#f6f1ec;--dim:#b9aea6;--side:#38312d;--warn:#ffc46b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Sofia Sans",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#out{position:sticky;top:0;z-index:2;background:var(--side);padding:12px 16px 14px}
+#out[data-side=buy]{--side:#1f57cf}#out[data-side=sell]{--side:#b92f1f}
+.wrap{max-width:560px;margin:auto}
+#lots{font:700 60px/1 "Sofia Sans Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#lots small{font-size:22px;font-weight:500}
+#dir{font-weight:600}
+.row{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.row b{font-weight:600;text-align:right}
+#msg{color:var(--warn);padding:10px 0 0;margin:0}#msg:empty{display:none}
+main{padding:12px 16px 40px}
+fieldset{border:0;margin:0 0 14px;padding:0}legend,label span{font-size:14px;color:var(--dim);padding:0;display:block;margin-bottom:4px}
+.chips{display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.chips.n{grid-template-columns:repeat(5,minmax(0,1fr))}
+.chips.three{grid-template-columns:repeat(3,minmax(0,1fr))}[hidden]{display:none}
+button{font:600 15px/1.15 "Sofia Sans",system-ui,sans-serif;min-height:44px;padding:6px 4px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#181513;border-color:var(--ink)}
+input{font:500 22px/1 "Sofia Sans Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums;width:100%;height:50px;padding:0 10px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px}
+input::placeholder{color:#81766e}
+:focus-visible{outline:3px solid var(--warn);outline-offset:1px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+label{display:block}
+.wide{width:100%}
+details{border-top:1px solid var(--line);margin-top:14px}summary{cursor:pointer;padding:13px 0;font-weight:600}
+p{margin:0 0 10px}.dim{color:var(--dim);font-size:14px}
+#break{margin:2px 0 14px}#break .row{border-bottom:1px solid var(--line);padding:7px 0}
+</style></head><body>
+<h1>Калькулятор лота</h1>
+<div id="out" aria-live="polite"><div class="wrap">
+<div class="row"><span id="dir">—</span><b id="sum"></b></div>
+<div id="lots">—</div>
+<div class="row"><span id="loss"></span><b id="gain"></b></div>
+</div></div>
+<main class="wrap">
+<fieldset><legend>Где торгуешь</legend><div class="chips three" id="prof"></div></fieldset>
+<fieldset><legend>Инструмент</legend><div class="chips" id="syms"></div></fieldset>
+<div class="g3"><label><span>Вход</span><input id="e" inputmode="decimal" autocomplete="off"></label><label><span>Стоп</span><input id="s" inputmode="decimal" autocomplete="off"></label><label><span>Цель</span><input id="t" inputmode="decimal" autocomplete="off" placeholder="можно пусто"></label></div>
+<p class="dim" style="margin:6px 0 0">Те же числа, что ставишь в ордер.</p>
+<p id="msg" role="status"></p>
+<div class="g2" style="margin:14px 0"><label><span>Счёт, $</span><input id="acc" inputmode="decimal" autocomplete="off"></label><label><span>Риск, %</span><input id="risk" inputmode="decimal" autocomplete="off"></label></div>
+<fieldset id="nbox"><legend>Сколько ночей держать, для свопа</legend><div class="chips n" id="nights"></div></fieldset>
+<div id="break"></div>
+<div class="g2"><button id="copy">Скопировать для журнала</button><button id="clear">Очистить цены</button></div>
+<details><summary id="spech">Условия инструмента</summary>
+<p class="dim" id="about"></p>
+<div class="g2" id="spec"></div>
+<p style="margin-top:10px"><button id="reset" class="wide">Вернуть исходные значения</button></p></details>
+<details><summary>Как считается</summary>
+<p>Объём = сумма риска, делённая на полный убыток одного лота или одной единицы. В убыток входят расстояние от входа до стопа, комиссия за вход и выход, своп за выбранные ночи и запас на проскальзывание. Округление всегда вниз.</p>
+<p>Спред отдельно вводить не нужно. Ордер исполняется по цене, которую ты в нём поставил, поэтому спред уже внутри. При входе по рынку бери цену с кнопки: для покупки Buy, для продажи Sell.</p>
+<p>Положительный своп не учитывается. Ночи считай с выходными: тройное списание их и покрывает. Гэп может дать убыток больше расчётного. Счёт в долларах.</p></details>
+</main>
+<script>
+{
+const NAMES=['EURUSD','GBPUSD','USDJPY','XAUUSD','US500','US100','BTCUSD'];
+// Снимок FTMO 24.12.2026 (ftmo.com/en/symbols), спред 02.12. q контракт, d знаков в цене, c комиссия за круг (usd за лот или pct от суммы), sl/ss своп (пункты или % годовых), sp спред, lev плечо Swing, ref ориентир цены
+const FTMO={
+EURUSD:{q:100000,d:5,c:5,ct:'usd',sl:-8.01,ss:0.11,st:'pt',sp:0.00001,lev:30,max:100,ref:1.16},
+GBPUSD:{q:100000,d:5,c:5,ct:'usd',sl:-5.42,ss:-4.68,st:'pt',sp:0.00003,lev:30,max:100,ref:1.33},
+USDJPY:{q:100000,d:3,c:5,ct:'usd',sl:1.68,ss:-17.26,st:'pt',sp:0.003,lev:30,max:100,ref:160},
+XAUUSD:{q:100,d:2,c:0.0014,ct:'pct',sl:-75,ss:-42,st:'pt',sp:0.45,lev:15,max:100,ref:3611},
+US500:{q:1,d:2,c:0,ct:'pct',sl:-152,ss:-27.59,st:'pt',sp:0.6,lev:15,max:1000,ref:7377},
+US100:{q:1,d:2,c:0,ct:'pct',sl:-702.71,ss:26.08,st:'pt',sp:1.65,lev:15,max:1000,ref:27266},
+BTCUSD:{q:1,d:2,c:0.065,ct:'pct',sl:-30,ss:-30,st:'yr',sp:1,lev:1,max:5,ref:60000}};
+for(const n of NAMES)Object.assign(FTMO[n],{min:0.01,step:0.01,slip:0});
+const FX=n=>FTMO[n].q===100000,IDX=n=>n==='US500'||n==='US100';
+const make=f=>Object.fromEntries(NAMES.map(n=>[n,{...FTMO[n],...f(n)}]));
+const PROF={
+tv:{name:'TradingView демо',acc:'100000',unit:'единиц',swap:false,spec:make(n=>({q:1,c:0,ct:'pct',sl:0,ss:0,max:1e9,min:FX(n)?1000:n==='XAUUSD'?1:0.01,step:FX(n)?1000:n==='XAUUSD'?1:0.01,lev:n==='BTCUSD'?10:50})),
+ about:'Paper Trading считает в единицах, а не в лотах: 100 000 единиц EURUSD это 1 лот, единица золота это 1 унция. Комиссия по умолчанию выключена. Если включишь её в настройках счёта, впиши сюда. Подходит для валют, CFD и спота. У фьючерсов вроде ES или NQ впиши в «Контракт» цену пункта из описания символа. Если TradingView не примет дробное количество, поставь шаг 1.'},
+ftmo:{name:'FTMO',acc:'50000',unit:'лота',swap:true,spec:FTMO,
+ about:'Комиссия, своп и контракт из таблицы FTMO за 24.12.2026, плечо для типа Swing. Своп меняется каждый день, у индексов сильно. Минимум и шаг лота FTMO в таблице не указывает, 0,01 нужно один раз сверить в MT5.'},
+fp:{name:'FundingPips',acc:'50000',unit:'лота',swap:true,note:'FundingPips: своп, контракт и комиссия крипты не подтверждены, стоят как у FTMO.',
+ spec:make(n=>({...(FX(n)||n==='XAUUSD'?{c:5,ct:'usd'}:{}),lev:FX(n)?100:n==='XAUUSD'?30:IDX(n)?20:2})),
+ about:'Комиссия 5 $ за лот на валюты и золото, индексы без комиссии, плечо для этапа оценки. Это данные обзоров, не самой фирмы. С надбавкой Swing или Swap-Free комиссия 10 $, у Swing плечо ниже. Своп, контракт и комиссия крипты взяты у FTMO, перед торговлей впиши их из терминала.'}};
+
+/*CORE*/
+function perLot(sym,p,o,E,S,T){ // цены исполнения -> доллары на 1 лот
+  const dir=E>S?1:-1,jpy=sym==='USDJPY',usd=(x,at)=>jpy?x/at:x;
+  const comm=p.ct==='usd'?p.c:usd(p.c/100*E*p.q,E);
+  const rate=dir>0?p.sl:p.ss;
+  const night=rate>=0?0:p.st==='yr'?-rate/100/360*E*p.q:usd(-rate*10**-p.d*p.q,E);
+  const slip=usd(p.slip*p.q,S),cost=comm+night*o.nights;
+  return {dir,comm,swap:night*o.nights,slip,loss:usd(dir*(E-S)*p.q,S)+cost+slip,
+    gain:T==null?null:usd(dir*(T-E)*p.q,T)-cost};
+}
+function calc(sym,p,o,e,s,t){
+  if(![o.acc,o.risk,p.q,p.min,p.step,p.lev].every(x=>x>0))return{err:'Проверь счёт, риск и условия инструмента.'};
+  if(!(e>0)||!(s>0))return{err:''};
+  if(e===s)return{err:'Вход и стоп совпадают.'};
+  for(const x of [e,s])if(x>p.ref*4||x<p.ref/4)return{err:'Цена не похожа на '+sym+'. Проверь инструмент и запятую.'};
+  const dir=e>s?1:-1;
+  if(t!=null&&!(dir*(t-e)>0))return{err:dir>0?'Стоп ниже входа, значит это покупка. Цель должна быть выше входа.':'Стоп выше входа, значит это продажа. Цель должна быть ниже входа.',dir};
+  const E=e,S=s,T=t,u=perLot(sym,p,o,E,S,T),budget=o.acc*o.risk/100;
+  let k=Math.floor(budget/u.loss/p.step+1e-9);
+  while(k>0&&k*p.step*u.loss>budget+1e-6)k--;
+  const lots=+(k*p.step).toFixed(8);
+  const r={dir,E,S,T,u,budget,lots,rr:u.gain==null?null:u.gain/u.loss,
+    margin:lots*p.q*(sym==='USDJPY'?1:E)/p.lev};
+  if(lots<p.min){r.small=true;return r}
+  if(r.rr!=null&&r.rr<2){ // вход, при котором после расходов выходит 2R
+    let a=s,b=e;
+    for(let i=0;i<70;i++){const m=(a+b)/2,v=perLot(sym,p,o,m,s,t);v.gain/v.loss>=2?a=m:b=m}
+    const f=10**p.d,x=(dir>0?Math.floor(a*f+1e-6):Math.ceil(a*f-1e-6))/f;
+    if(dir*(x-s)>0){const v=perLot(sym,p,o,x,s,t);if(v.gain/v.loss>=2-1e-9&&v.loss>0)r.need=x}
+  }
+  return r;
+}
+/*END*/
+
+const $=i=>document.getElementById(i),KEY='lot-calc-1';
+let st={sym:'EURUSD',prof:'tv',nights:3,draft:{},a:{},spec:{}};
+for(const k in PROF){st.a[k]={acc:PROF[k].acc,risk:'0,5'};st.spec[k]={}}
+const okState=x=>x&&typeof x==='object'&&NAMES.includes(x.sym)&&x.draft&&x.spec;
+function take(x){ // первая версия хранила один счёт, он был FTMO
+  if(!okState(x))return;
+  const a=x.a||{ftmo:{acc:x.acc,risk:x.risk}},sp=x.a?x.spec:{ftmo:x.spec};
+  st={sym:x.sym,prof:PROF[x.prof]?x.prof:'tv',nights:x.nights??3,draft:x.draft,a:{...st.a,...a},spec:{...st.spec,...sp}};
+}
+try{take(JSON.parse(localStorage.getItem(KEY)))}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+const num=v=>{const x=String(v??'').replace(/[\s\u00a0]/g,'').replace(',','.');return /^-?(\d+\.?\d*|\.\d+)$/.test(x)?Number(x):NaN};
+const fmt=(x,n=2)=>x.toLocaleString('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n});
+const usd=x=>fmt(x,Math.abs(x)<100?2:0)+' $';
+const price=(x,d)=>x.toFixed(d).replace('.',',');
+const lotTxt=x=>(+x.toFixed(8)).toLocaleString('ru-RU',{maximumFractionDigits:8});
+const down=x=>(Math.floor(x*100+1e-9)/100).toFixed(2).replace('.',',');
+const FIELDS=[['q','Контракт'],['c','Комиссия за круг'],['slip','Проскальзывание, в цене'],['sl','Своп покупки'],['ss','Своп продажи'],['min','Мин. объём'],['step','Шаг объёма'],['lev','Плечо 1:'],['max','Макс. объём']];
+const P=()=>PROF[st.prof];
+const spec=()=>({...P().spec[st.sym],...st.spec[st.prof][st.sym]});
+const draft=()=>{const x=st.draft[st.sym];return x&&Date.now()-x.at<432e5?x:{e:'',s:'',t:''}};
+
+function chips(id,list,cur,pick){$(id).innerHTML=list.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join('');$(id).onclick=ev=>{const b=ev.target.closest('button');if(b){pick(b.dataset.v);save();draw()}}}
+function draw(){ // всё, кроме полей во время набора
+  chips('prof',Object.keys(PROF).map(k=>[k,PROF[k].name]),st.prof,v=>{st.prof=v});
+  chips('syms',NAMES.map(n=>[n,n]),st.sym,v=>{st.sym=v});
+  chips('nights',[0,1,3,5,10].map(n=>[n,n]),st.nights,v=>{st.nights=+v});
+  $('nbox').hidden=!P().swap;$('about').textContent=P().about;
+  const x=draft();for(const k of ['e','s','t'])$(k).value=x[k];
+  $('acc').value=st.a[st.prof].acc;$('risk').value=st.a[st.prof].risk;
+  const p=spec();$('spech').textContent='Условия '+st.sym+' · '+P().name;
+  $('spec').innerHTML=FIELDS.map(([k,l])=>{const u=k==='c'?(p.ct==='usd'?', $/лот':', %'):k==='sl'||k==='ss'?(p.st==='yr'?', % в год':', пункты'):'';return `<label><span>${l}${u}</span><input id="sp-${k}" data-k="${k}" inputmode="${k==='sl'||k==='ss'?'text':'decimal'}" autocomplete="off"></label>`}).join('');
+  for(const [k] of FIELDS)$('sp-'+k).value=String(p[k]).replace('.',',');
+  run();
+}
+let last=null;
+function run(){
+  const p=spec(),A=st.a[st.prof],o={acc:num(A.acc),risk:num(A.risk),nights:P().swap?st.nights:0},x=draft();
+  const e=num(x.e),s=num(x.s),t=x.t.trim()===''?null:num(x.t);
+  let r=calc(st.sym,p,o,e,s,Number.isNaN(t)?null:t);
+  if([x.e,x.s,x.t].some(v=>v.trim()!==''&&!(num(v)>0)))r={err:'Одна из цен введена с ошибкой.'};
+  last=null;
+  const say=(a,b,c,d,f)=>{$('dir').textContent=a;$('sum').textContent=b;$('lots').innerHTML=c;$('loss').textContent=d;$('gain').textContent=f};
+  const risk=o.acc>0&&o.risk>0?'Риск '+usd(o.acc*o.risk/100):'';
+  $('out').dataset.side=r.dir?(r.dir>0?'buy':'sell'):'';$('break').innerHTML='';
+  const head=r.dir?(r.dir>0?'Покупка ':'Продажа ')+st.sym:st.sym;
+  if(r.err!=null){say(head,risk,'—',r.err?'':'Введи вход и стоп','');$('msg').textContent=r.err;return}
+  if(r.small){say(head,risk,'—','Минимальный объём не помещается в риск','');$('msg').textContent=`${lotTxt(p.min)} ${P().unit} по этому стопу теряет ${usd(p.min*r.u.loss)}.`;return}
+  say(head,risk,lotTxt(r.lots)+`<small>${P().unit}</small>`,'Стоп −'+usd(r.lots*r.u.loss),r.rr==null?'':(r.u.gain>0?'Цель +'+usd(r.lots*r.u.gain)+' · '+down(r.rr)+'R':'Расходы съедают цель'));
+  const w=P().note?[P().note]:[],sp=p.sp;
+  if(r.rr!=null&&r.rr<2)w.push('Меньше 2R после расходов.'+(r.need?` 2R начинается от входа ${price(r.need,p.d)}.`:''));
+  if(Math.abs(e-s)/e>0.1)w.push('Стоп дальше 10% от цены. Проверь цифры.');
+  if(Math.abs(r.E-r.S)<sp*5)w.push('Стоп меньше пяти спредов.');
+  if(o.risk>2)w.push('Риск больше 2%. Проверь поле.');
+  if(r.lots>p.max)w.push(`Одна заявка не больше ${lotTxt(p.max)}.`);
+  if(r.margin>o.acc)w.push('Залог больше счёта, терминал не откроет сделку.');
+  $('msg').textContent=w.join(' ');
+  const L=r.lots,rows=[];
+  rows.push(['Комиссия',usd(L*r.u.comm)]);
+  if(P().swap||r.u.swap)rows.push([`Своп, ночей: ${o.nights}`,r.u.swap?usd(L*r.u.swap):(o.nights?'не списывается':'0 $')]);
+  if(r.u.slip)rows.push(['Проскальзывание',usd(L*r.u.slip)]);
+  rows.push(['Залог',usd(r.margin)+' · '+fmt(r.margin/o.acc*100,0)+'% счёта']);
+  $('break').innerHTML=rows.map(([a,b])=>`<div class="row"><span>${a}</span><b>${b}</b></div>`).join('');
+  last=`${st.sym} ${r.dir>0?'Long':'Short'}. Вход ${price(r.E,p.d)} / стоп ${price(r.S,p.d)}${r.T==null?'':' / цель '+price(r.T,p.d)}. ${P().name}, ${lotTxt(L)} ${P().unit}, риск ${String(A.risk).replace('.',',')}%${r.rr==null?'':', план '+down(r.rr)+'R'}`;
+}
+document.addEventListener('input',ev=>{const i=ev.target,id=i.id;
+  if('est'.includes(id)&&id.length===1)st.draft[st.sym]={...draft(),[id]:i.value,at:Date.now()};
+  else if(id==='acc'||id==='risk')st.a[st.prof][id]=i.value;
+  else if(i.dataset.k){const v=num(i.value),k=i.dataset.k;if(Number.isNaN(v)||(v<0&&k!=='sl'&&k!=='ss')){$('msg').textContent='Условие введено с ошибкой, действует прежнее значение.';return}const q=st.spec[st.prof];q[st.sym]={...q[st.sym],[k]:v}}
+  save();run()});
+$('clear').onclick=()=>{delete st.draft[st.sym];save();draw();$('e').focus()};
+$('reset').onclick=()=>{delete st.spec[st.prof][st.sym];save();draw()};
+$('copy').onclick=async()=>{const b=$('copy'),was='Скопировать для журнала';let m='Сначала введи цены';if(last)try{await navigator.clipboard.writeText(last);m='Скопировано'}catch{m='Не удалось скопировать'}b.textContent=m;setTimeout(()=>b.textContent=was,1600)};
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
