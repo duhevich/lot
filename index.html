@@ -5,8 +5,11 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Лот"><meta name="theme-color" content="#181513">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700&family=Sofia+Sans:wght@400;600&display=swap">
 <style>
+@font-face{font-family:"Sofia Sans";src:url(sans-cyr.woff2) format("woff2");font-weight:400 600;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans";src:url(sans-lat.woff2) format("woff2");font-weight:400 600;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:"Sofia Sans Condensed";src:url(cond-cyr.woff2) format("woff2");font-weight:500 700;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans Condensed";src:url(cond-lat.woff2) format("woff2");font-weight:500 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
 :root{color-scheme:dark;--bg:#181513;--panel:#26211e;--line:#4a423d;--ink:#f6f1ec;--dim:#b9aea6;--side:#38312d;--warn:#ffc46b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Sofia Sans",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
@@ -22,7 +25,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #msg{color:var(--warn);padding:10px 0 0;margin:0}#msg:empty{display:none}
 main{padding:12px 16px 40px}
 fieldset{border:0;margin:0 0 14px;padding:0}legend,label span{font-size:14px;color:var(--dim);padding:0;display:block;margin-bottom:4px}
-.chips{display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.chips{display:grid;gap:6px}#syms{display:flex;flex-wrap:wrap}#syms button{flex:1 1 22%}
+#rchips{grid-template-columns:1fr 1fr;align-self:end}#rchips button{min-height:50px}.riskrow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.2fr);gap:8px;margin:14px 0;align-items:end}
+#lots button{all:unset;cursor:pointer;display:flex;align-items:baseline;gap:8px;border-radius:6px}#lots button:focus-visible{outline:3px solid var(--warn)}#lots small.cp{margin-left:auto;font:600 14px/1 "Sofia Sans",system-ui,sans-serif}#lots button{width:100%}
+#bar{display:flex;gap:3px;height:6px;margin:10px 0 8px}#bar i{border-radius:3px;background:#fff}#bar i:first-child{opacity:.45}#bar:empty{height:0;margin:4px 0}
+#new{width:100%;margin-bottom:12px;background:var(--warn);color:#181513;border:0}button:active{opacity:.75}button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#note{color:var(--dim);font-size:14px;margin:10px 0 0}#note:empty{display:none}
 .chips.n{grid-template-columns:repeat(5,minmax(0,1fr))}
 .chips.three{grid-template-columns:repeat(3,minmax(0,1fr))}[hidden]{display:none}
 button{font:600 15px/1.15 "Sofia Sans",system-ui,sans-serif;min-height:44px;padding:6px 4px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer}
@@ -34,7 +41,7 @@ input::placeholder{color:#81766e}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 label{display:block}
 .wide{width:100%}
-details{border-top:1px solid var(--line);margin-top:14px}summary{cursor:pointer;padding:13px 0;font-weight:600}
+details{border-top:1px solid var(--line)}#acts{margin-bottom:16px}summary{cursor:pointer;padding:13px 0;font-weight:600}
 p{margin:0 0 10px}.dim{color:var(--dim);font-size:14px}
 #break{margin:2px 0 14px}#break .row{border-bottom:1px solid var(--line);padding:7px 0}
 </style></head><body>
@@ -42,18 +49,21 @@ p{margin:0 0 10px}.dim{color:var(--dim);font-size:14px}
 <div id="out" aria-live="polite"><div class="wrap">
 <div class="row"><span id="dir">—</span><b id="sum"></b></div>
 <div id="lots">—</div>
+<div id="bar" aria-hidden="true"></div>
 <div class="row"><span id="loss"></span><b id="gain"></b></div>
 </div></div>
 <main class="wrap">
+<button id="new" hidden>Есть новая версия. Обновить</button>
 <fieldset><legend>Где торгуешь</legend><div class="chips three" id="prof"></div></fieldset>
 <fieldset><legend>Инструмент</legend><div class="chips" id="syms"></div></fieldset>
-<div class="g3"><label><span>Вход</span><input id="e" inputmode="decimal" autocomplete="off"></label><label><span>Стоп</span><input id="s" inputmode="decimal" autocomplete="off"></label><label><span>Цель</span><input id="t" inputmode="decimal" autocomplete="off" placeholder="можно пусто"></label></div>
+<div class="g3"><label><span>Вход</span><input id="e" enterkeyhint="next" inputmode="decimal" autocomplete="off"></label><label><span>Стоп</span><input id="s" enterkeyhint="next" inputmode="decimal" autocomplete="off"></label><label><span>Цель</span><input id="t" enterkeyhint="done" inputmode="decimal" autocomplete="off" placeholder="если есть"></label></div>
 <p class="dim" style="margin:6px 0 0">Те же числа, что ставишь в ордер.</p>
 <p id="msg" role="status"></p>
-<div class="g2" style="margin:14px 0"><label><span>Счёт, $</span><input id="acc" inputmode="decimal" autocomplete="off"></label><label><span>Риск, %</span><input id="risk" inputmode="decimal" autocomplete="off"></label></div>
+<p id="note"></p>
+<div class="riskrow"><label><span>Счёт, $</span><input id="acc" inputmode="decimal" autocomplete="off"></label><label><span>Риск, %</span><input id="risk" inputmode="decimal" autocomplete="off"></label><div class="chips" id="rchips"></div></div>
 <fieldset id="nbox"><legend>Сколько ночей держать, для свопа</legend><div class="chips n" id="nights"></div></fieldset>
 <div id="break"></div>
-<div class="g2"><button id="copy">Скопировать для журнала</button><button id="clear">Очистить цены</button></div>
+<div class="g2" id="acts"><button id="copy">Копировать план</button><button id="clear">Очистить цены</button></div>
 <details><summary id="spech">Условия инструмента</summary>
 <p class="dim" id="about"></p>
 <div class="g2" id="spec"></div>
@@ -79,7 +89,7 @@ for(const n of NAMES)Object.assign(FTMO[n],{min:0.01,step:0.01,slip:0});
 const FX=n=>FTMO[n].q===100000,IDX=n=>n==='US500'||n==='US100';
 const make=f=>Object.fromEntries(NAMES.map(n=>[n,{...FTMO[n],...f(n)}]));
 const PROF={
-tv:{name:'TradingView демо',acc:'100000',unit:'единиц',swap:false,spec:make(n=>({q:1,c:0,ct:'pct',sl:0,ss:0,max:1e9,min:FX(n)?1000:n==='XAUUSD'?1:0.01,step:FX(n)?1000:n==='XAUUSD'?1:0.01,lev:n==='BTCUSD'?10:50})),
+tv:{name:'TradingView',acc:'100000',unit:'единиц',swap:false,spec:make(n=>({q:1,c:0,ct:'pct',sl:0,ss:0,max:1e9,min:FX(n)?1000:n==='XAUUSD'?1:0.01,step:FX(n)?1000:n==='XAUUSD'?1:0.01,lev:n==='BTCUSD'?10:50})),
  about:'Paper Trading считает в единицах, а не в лотах: 100 000 единиц EURUSD это 1 лот, единица золота это 1 унция. Комиссия по умолчанию выключена. Если включишь её в настройках счёта, впиши сюда. Подходит для валют, CFD и спота. У фьючерсов вроде ES или NQ впиши в «Контракт» цену пункта из описания символа. Если TradingView не примет дробное количество, поставь шаг 1.'},
 ftmo:{name:'FTMO',acc:'50000',unit:'лота',swap:true,spec:FTMO,
  about:'Комиссия, своп и контракт из таблицы FTMO за 24.12.2026, плечо для типа Swing. Своп меняется каждый день, у индексов сильно. Минимум и шаг лота FTMO в таблице не указывает, 0,01 нужно один раз сверить в MT5.'},
@@ -144,33 +154,36 @@ const spec=()=>({...P().spec[st.sym],...st.spec[st.prof][st.sym]});
 const draft=()=>{const x=st.draft[st.sym];return x&&Date.now()-x.at<432e5?x:{e:'',s:'',t:''}};
 
 function chips(id,list,cur,pick){$(id).innerHTML=list.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join('');$(id).onclick=ev=>{const b=ev.target.closest('button');if(b){pick(b.dataset.v);save();draw()}}}
+const gone={},group=v=>{const n=num(v);return n>0?n.toLocaleString('ru-RU',{maximumFractionDigits:2}):v};
 function draw(){ // всё, кроме полей во время набора
   chips('prof',Object.keys(PROF).map(k=>[k,PROF[k].name]),st.prof,v=>{st.prof=v});
   chips('syms',NAMES.map(n=>[n,n]),st.sym,v=>{st.sym=v});
   chips('nights',[0,1,3,5,10].map(n=>[n,n]),st.nights,v=>{st.nights=+v});
+  chips('rchips',[['0,5','0,5'],['1','1']],st.a[st.prof].risk,v=>{st.a[st.prof].risk=v});
+  $('clear').textContent=gone[st.sym]?'Вернуть цены':'Очистить цены';
   $('nbox').hidden=!P().swap;$('about').textContent=P().about;
   const x=draft();for(const k of ['e','s','t'])$(k).value=x[k];
-  $('acc').value=st.a[st.prof].acc;$('risk').value=st.a[st.prof].risk;
+  $('acc').value=group(st.a[st.prof].acc);$('risk').value=st.a[st.prof].risk;
   const p=spec();$('spech').textContent='Условия '+st.sym+' · '+P().name;
   $('spec').innerHTML=FIELDS.map(([k,l])=>{const u=k==='c'?(p.ct==='usd'?', $/лот':', %'):k==='sl'||k==='ss'?(p.st==='yr'?', % в год':', пункты'):'';return `<label><span>${l}${u}</span><input id="sp-${k}" data-k="${k}" inputmode="${k==='sl'||k==='ss'?'text':'decimal'}" autocomplete="off"></label>`}).join('');
   for(const [k] of FIELDS)$('sp-'+k).value=String(p[k]).replace('.',',');
   run();
 }
-let last=null;
+let last=null,lastLots=0;
 function run(){
   const p=spec(),A=st.a[st.prof],o={acc:num(A.acc),risk:num(A.risk),nights:P().swap?st.nights:0},x=draft();
   const e=num(x.e),s=num(x.s),t=x.t.trim()===''?null:num(x.t);
   let r=calc(st.sym,p,o,e,s,Number.isNaN(t)?null:t);
   if([x.e,x.s,x.t].some(v=>v.trim()!==''&&!(num(v)>0)))r={err:'Одна из цен введена с ошибкой.'};
-  last=null;
+  last=null;$('bar').innerHTML='';$('note').textContent=P().note||'';
   const say=(a,b,c,d,f)=>{$('dir').textContent=a;$('sum').textContent=b;$('lots').innerHTML=c;$('loss').textContent=d;$('gain').textContent=f};
   const risk=o.acc>0&&o.risk>0?'Риск '+usd(o.acc*o.risk/100):'';
   $('out').dataset.side=r.dir?(r.dir>0?'buy':'sell'):'';$('break').innerHTML='';
   const head=r.dir?(r.dir>0?'Покупка ':'Продажа ')+st.sym:st.sym;
   if(r.err!=null){say(head,risk,'—',r.err?'':'Введи вход и стоп','');$('msg').textContent=r.err;return}
   if(r.small){say(head,risk,'—','Минимальный объём не помещается в риск','');$('msg').textContent=`${lotTxt(p.min)} ${P().unit} по этому стопу теряет ${usd(p.min*r.u.loss)}.`;return}
-  say(head,risk,lotTxt(r.lots)+`<small>${P().unit}</small>`,'Стоп −'+usd(r.lots*r.u.loss),r.rr==null?'':(r.u.gain>0?'Цель +'+usd(r.lots*r.u.gain)+' · '+down(r.rr)+'R':'Расходы съедают цель'));
-  const w=P().note?[P().note]:[],sp=p.sp;
+  say(head,risk,`<button type="button" id="cp" aria-label="Скопировать объём ${lotTxt(r.lots)}"><span>${lotTxt(r.lots)}</span><small>${P().unit}</small><small class="cp">Копировать</small></button>`,'Стоп −'+usd(r.lots*r.u.loss),r.rr==null?'':(r.u.gain>0?'Цель +'+usd(r.lots*r.u.gain)+' · '+down(r.rr)+'R':'Расходы съедают цель'));
+  const w=[],sp=p.sp;
   if(r.rr!=null&&r.rr<2)w.push('Меньше 2R после расходов.'+(r.need?` 2R начинается от входа ${price(r.need,p.d)}.`:''));
   if(Math.abs(e-s)/e>0.1)w.push('Стоп дальше 10% от цены. Проверь цифры.');
   if(Math.abs(r.E-r.S)<sp*5)w.push('Стоп меньше пяти спредов.');
@@ -178,23 +191,39 @@ function run(){
   if(r.lots>p.max)w.push(`Одна заявка не больше ${lotTxt(p.max)}.`);
   if(r.margin>o.acc)w.push('Залог больше счёта, терминал не откроет сделку.');
   $('msg').textContent=w.join(' ');
-  const L=r.lots,rows=[];
+  if(r.rr>0)$('bar').innerHTML=`<i style="flex:1"></i><i style="flex:${Math.min(r.rr,12)}"></i>`;
+  const L=r.lots,gap=Math.abs(e-s),rows=[['До стопа',`${price(gap,p.d)} · ${fmt(gap/e*100,2)}%`]];
   rows.push(['Комиссия',usd(L*r.u.comm)]);
   if(P().swap||r.u.swap)rows.push([`Своп, ночей: ${o.nights}`,r.u.swap?usd(L*r.u.swap):(o.nights?'не списывается':'0 $')]);
   if(r.u.slip)rows.push(['Проскальзывание',usd(L*r.u.slip)]);
   rows.push(['Залог',usd(r.margin)+' · '+fmt(r.margin/o.acc*100,0)+'% счёта']);
   $('break').innerHTML=rows.map(([a,b])=>`<div class="row"><span>${a}</span><b>${b}</b></div>`).join('');
+  lastLots=L;
   last=`${st.sym} ${r.dir>0?'Long':'Short'}. Вход ${price(r.E,p.d)} / стоп ${price(r.S,p.d)}${r.T==null?'':' / цель '+price(r.T,p.d)}. ${P().name}, ${lotTxt(L)} ${P().unit}, риск ${String(A.risk).replace('.',',')}%${r.rr==null?'':', план '+down(r.rr)+'R'}`;
 }
 document.addEventListener('input',ev=>{const i=ev.target,id=i.id;
   if('est'.includes(id)&&id.length===1)st.draft[st.sym]={...draft(),[id]:i.value,at:Date.now()};
   else if(id==='acc'||id==='risk')st.a[st.prof][id]=i.value;
   else if(i.dataset.k){const v=num(i.value),k=i.dataset.k;if(Number.isNaN(v)||(v<0&&k!=='sl'&&k!=='ss')){$('msg').textContent='Условие введено с ошибкой, действует прежнее значение.';return}const q=st.spec[st.prof];q[st.sym]={...q[st.sym],[k]:v}}
+  if(id.length===1&&gone[st.sym]){delete gone[st.sym];$('clear').textContent='Очистить цены'}
+  if(id==='risk')for(const b of $('rchips').children)b.setAttribute('aria-pressed',num(b.dataset.v)===num(i.value));
   save();run()});
-$('clear').onclick=()=>{delete st.draft[st.sym];save();draw();$('e').focus()};
+document.addEventListener('focusin',ev=>{const i=ev.target;if(i.tagName==='INPUT')setTimeout(()=>{if(document.activeElement===i)i.setSelectionRange(0,i.value.length)},0)});
+document.addEventListener('focusout',ev=>{if(ev.target.id==='acc')ev.target.value=group(ev.target.value)});
+document.addEventListener('keydown',ev=>{if(ev.key!=='Enter'||ev.target.tagName!=='INPUT')return;const n={e:'s',s:'t'}[ev.target.id];n?$(n).focus():ev.target.blur()});
+$('lots').onclick=async ev=>{if(!ev.target.closest('#cp'))return;const c=document.querySelector('.cp');try{await navigator.clipboard.writeText(String(lastLots));c.textContent='Скопировано'}catch{c.textContent='Не вышло'}setTimeout(()=>{if(c.isConnected)c.textContent='Копировать'},1400)};
+$('clear').onclick=()=>{const back=gone[st.sym];
+  if(back){st.draft[st.sym]={...back,at:Date.now()};delete gone[st.sym]}
+  else{const x=draft();if(!(x.e||x.s||x.t))return;gone[st.sym]=x;delete st.draft[st.sym]}
+  save();draw()};
 $('reset').onclick=()=>{delete st.spec[st.prof][st.sym];save();draw()};
-$('copy').onclick=async()=>{const b=$('copy'),was='Скопировать для журнала';let m='Сначала введи цены';if(last)try{await navigator.clipboard.writeText(last);m='Скопировано'}catch{m='Не удалось скопировать'}b.textContent=m;setTimeout(()=>b.textContent=was,1600)};
+$('copy').onclick=async()=>{const b=$('copy'),was='Копировать план';let m='Сначала введи цены';if(last)try{await navigator.clipboard.writeText(last);m='Скопировано'}catch{m='Не удалось скопировать'}b.textContent=m;setTimeout(()=>b.textContent=was,1600)};
 draw();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+$('new').onclick=()=>location.reload();
+navigator.serviceWorker?.addEventListener('message',ev=>{if(ev.data==='new')$('new').hidden=false});navigator.serviceWorker?.startMessages?.();
+if('serviceWorker' in navigator){const check=()=>navigator.serviceWorker.controller?.postMessage('check');
+  navigator.serviceWorker.register('sw.js').catch(()=>{});check();
+  document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&check())}
 }
 </script></body></html>
