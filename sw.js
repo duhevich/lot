@@ -1,5 +1,5 @@
 // Сохранённая копия открывается сразу и без сети, свежая подтягивается в фоне.
-const C='lot-3',FILES=['./','manifest.webmanifest','icon-ring.png','sans-cyr.woff2','sans-lat.woff2','cond-cyr.woff2','cond-lat.woff2'];
+const C='lot-4',FILES=['./','manifest.webmanifest','icon-lilac.png','sans-cyr.woff2','sans-lat.woff2','cond-cyr.woff2','cond-lat.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
